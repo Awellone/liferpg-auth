@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="dark">
+  <title>LIFE RPG · Подтверждение почты</title>
+  <style>
+    :root {
+      --background: #050B16;
+      --panel: #0B1829;
+      --border: #2A7FB8;
+      --accent: #4FD8FF;
+      --text: #E6F4FF;
+      --muted: #9DB8CF;
+      --error: #FF8A8A;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(79, 216, 255, 0.12), transparent 60%),
+        var(--background);
+      color: var(--text);
+      font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    .panel {
+      width: 100%;
+      max-width: 420px;
+      padding: 24px;
+      background: rgba(11, 24, 41, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 0 16px rgba(79, 216, 255, 0.2), inset 0 0 24px rgba(79, 216, 255, 0.05);
+      animation: appear 0.4s ease-out;
+    }
+    .label {
+      margin: 0 0 16px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(42, 127, 184, 0.5);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+    h1 { margin: 0 0 8px; font-size: 22px; font-weight: 600; }
+    p { margin: 0 0 16px; color: var(--muted); }
+    .error h1 { color: var(--error); }
+    .error .label { color: var(--error); border-bottom-color: rgba(255, 138, 138, 0.4); }
+    .button {
+      display: block;
+      width: 100%;
+      margin-top: 8px;
+      padding: 12px 16px;
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      background: rgba(79, 216, 255, 0.1);
+      color: var(--accent);
+      font-weight: 600;
+      text-align: center;
+      text-decoration: none;
+    }
+    .button:hover, .button:focus-visible { background: rgba(79, 216, 255, 0.2); outline: none; }
+    .hint { margin: 12px 0 0; font-size: 13px; }
+    [hidden] { display: none !important; }
+    @keyframes appear {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: none; }
+    }
+    @media (prefers-reduced-motion: reduce) { .panel { animation: none; } }
+  </style>
+</head>
+<body>
+  <main class="panel" id="panel">
+    <p class="label" id="label">Системное сообщение</p>
+    <h1 id="title">Почта подтверждена</h1>
+    <p id="body">Аккаунт активирован. Вернись в приложение LIFE RPG и войди.</p>
+    <a class="button" id="open-app" href="liferpg://login-callback">Открыть LIFE RPG</a>
+    <p class="hint" id="hint">Кнопка работает на телефоне, где установлено приложение.
+      Если ничего не происходит, просто открой приложение сам.</p>
+  </main>
+  <script>
+    (function () {
+      // Supabase adds the result to the address: ?code=... after a good link,
+      // or error / error_code / error_description (in the query or after #).
+      var params = new URLSearchParams(window.location.search);
+      var hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      function read(name) { return params.get(name) || hash.get(name); }
+
+      var error = read('error') || read('error_code');
+      if (error) {
+        var expired = read('error_code') === 'otp_expired';
+        document.getElementById('panel').classList.add('error');
+        document.getElementById('label').textContent = 'Предупреждение системы';
+        document.getElementById('title').textContent =
+          expired ? 'Ссылка устарела' : 'Не удалось подтвердить почту';
+        document.getElementById('body').textContent = expired
+          ? 'Ссылка из письма уже использована или истёк её срок. Если почта уже подтверждена, просто войди в приложении. Если нет, зарегистрируйся ещё раз, чтобы получить новое письмо.'
+          : 'Попробуй открыть ссылку из письма ещё раз. Если не выйдет, зарегистрируйся заново.';
+        document.getElementById('open-app').hidden = true;
+        document.getElementById('hint').hidden = true;
+        return;
+      }
+
+      // Pass the one-time code to the app so it can sign in by itself.
+      // It only works on the phone where the player signed up.
+      var code = read('code');
+      if (code && /^[A-Za-z0-9-]{1,128}$/.test(code)) {
+        document.getElementById('open-app').href =
+          'liferpg://login-callback?code=' + encodeURIComponent(code);
+        document.getElementById('body').textContent =
+          'Аккаунт активирован. Нажми кнопку, чтобы вернуться в LIFE RPG.';
+      }
+    })();
+  </script>
+</body>
+</html>
